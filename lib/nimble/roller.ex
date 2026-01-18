@@ -31,11 +31,13 @@ defmodule Nimble.Roller do
     iex> rr = Nimble.Roller.roll!("1d20", mod: mod)
     iex> [r] = rr.rolls
     iex> rr.sum == r + mod
+    true
 
     iex> mod = -7
     iex> rr = Nimble.Roller.roll!("1d20", mod: mod)
     iex> [r] = rr.rolls
     iex> rr.sum == r + mod
+    true
 
     iex> [rr1, rr2] = Nimble.Roller.roll!(["1d20", "1d20"])
     iex> rr1.sum <= 20 and rr1.sum >= 1
