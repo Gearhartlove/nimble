@@ -3,7 +3,8 @@ defmodule Nimble.RollResult do
           dice: integer(),
           count: integer(),
           rolls: list(integer()),
-          sum: integer()
+          sum: integer(),
+          mod: integer()
         }
-  defstruct dice: nil, count: nil, rolls: nil, sum: nil
+  defstruct dice: nil, count: nil, rolls: nil, sum: nil, mod: nil
 end

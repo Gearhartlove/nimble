@@ -24,7 +24,18 @@ defmodule Nimble.Roller do
     iex> [r] = rr.rolls
     iex> r <= 20 and r > 1
     true
+    iex> rr.mod
+    0
 
+    iex> mod = 7
+    iex> rr = Nimble.Roller.roll!("1d20", mod: mod)
+    iex> [r] = rr.rolls
+    iex> rr.sum == r + mod
+
+    iex> mod = -7
+    iex> rr = Nimble.Roller.roll!("1d20", mod: mod)
+    iex> [r] = rr.rolls
+    iex> rr.sum == r + mod
 
     iex> [rr1, rr2] = Nimble.Roller.roll!(["1d20", "1d20"])
     iex> rr1.sum <= 20 and rr1.sum >= 1
@@ -32,12 +43,14 @@ defmodule Nimble.Roller do
     iex> rr2.sum <= 20 and rr2.sum >= 1
     true
 
-    iex> rr = Nimble.Roller.roll!(1, 20)
+    iex> rr = Nimble.Roller.roll!(1, 20, [])
     iex> rr.sum <= 20 and rr.sum >= 1
     true
   """
-  @spec roll!(String.t()) :: RollResult.t()
-  def roll!(amount) when is_binary(amount) do
+  def roll!(amount, opts \\ [])
+
+  @spec roll!(String.t(), keyword()) :: RollResult.t()
+  def roll!(amount, opts) when is_binary(amount) do
     {count, dice} =
       amount
       |> String.split(@dice_delimeter)
@@ -48,17 +61,17 @@ defmodule Nimble.Roller do
         }
       end)
 
-    roll!(count, dice)
+    roll!(count, dice, opts)
   end
 
-  @spec roll!(list()) :: RollResult.t()
-  def roll!(amount) when is_list(amount) do
+  @spec roll!(list(), keyword()) :: RollResult.t()
+  def roll!(amount, opts) when is_list(amount) do
     amount
-    |> Enum.map(&roll!/1)
+    |> Enum.map(&roll!(&1, opts))
   end
 
-  @spec roll!(integer(), integer()) :: RollResult.t()
-  def roll!(count, dice) do
+  @spec roll!(integer(), integer(), keyword()) :: RollResult.t()
+  def roll!(count, dice, opts) do
     1..count
     |> Enum.reduce(
       [],
@@ -68,8 +81,9 @@ defmodule Nimble.Roller do
       end
     )
     |> then(fn rolls ->
-      sum = Enum.sum(rolls)
-      %RollResult{rolls: rolls, dice: dice, count: count, sum: sum}
+      mod = (opts || []) |> Keyword.get(:mod, 0)
+      sum = rolls |> Enum.sum() |> Kernel.+(mod)
+      %RollResult{rolls: rolls, dice: dice, count: count, sum: sum, mod: mod}
     end)
   end
 end
