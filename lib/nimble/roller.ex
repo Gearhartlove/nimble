@@ -1,4 +1,5 @@
 defmodule Nimble.Roller do
+  alias Nimble.RollResult
   @dice_delimeter "d"
 
   @doc """
@@ -13,20 +14,30 @@ defmodule Nimble.Roller do
 
   ## Examples:
 
-    iex> amount = Nimble.Roller.roll("1d20")
-    iex> amount <= 20 and amount >= 1
+    iex> rr = Nimble.Roller.roll!("1d20")
+    iex> rr.sum <= 20 and rr.sum >= 1
+    true
+    iex> rr.dice
+    20
+    iex> rr.count
+    1
+    iex> [r] = rr.rolls
+    iex> r <= 20 and r > 1
     true
 
-    iex> amount = Nimble.Roller.roll(["1d20", "1d20"])
-    iex> amount <= 40 and amount >= 1
+
+    iex> [rr1, rr2] = Nimble.Roller.roll!(["1d20", "1d20"])
+    iex> rr1.sum <= 20 and rr1.sum >= 1
+    true
+    iex> rr2.sum <= 20 and rr2.sum >= 1
     true
 
-    iex> amount = Nimble.Roller.roll(1, 20)
-    iex> amount <= 20 and amount >= 1
+    iex> rr = Nimble.Roller.roll!(1, 20)
+    iex> rr.sum <= 20 and rr.sum >= 1
     true
   """
-  @spec roll(String.t()) :: integer()
-  def roll(amount) when is_binary(amount) do
+  @spec roll!(String.t()) :: RollResult.t()
+  def roll!(amount) when is_binary(amount) do
     {count, dice} =
       amount
       |> String.split(@dice_delimeter)
@@ -37,29 +48,28 @@ defmodule Nimble.Roller do
         }
       end)
 
-    roll(count, dice)
+    roll!(count, dice)
   end
 
-  @spec roll(list()) :: integer()
-  def roll(amount) when is_list(amount) do
+  @spec roll!(list()) :: RollResult.t()
+  def roll!(amount) when is_list(amount) do
     amount
-    |> Enum.map(&roll/1)
-    |> resolve()
+    |> Enum.map(&roll!/1)
   end
 
-  @spec roll(integer(), integer()) :: integer()
-  def roll(count, dice) do
+  @spec roll!(integer(), integer()) :: RollResult.t()
+  def roll!(count, dice) do
     1..count
-    |> Enum.map(fn _ ->
-      1..dice
-      |> Enum.random()
+    |> Enum.reduce(
+      [],
+      fn _, acc ->
+        roll = Enum.random(1..dice)
+        [roll | acc]
+      end
+    )
+    |> then(fn rolls ->
+      sum = Enum.sum(rolls)
+      %RollResult{rolls: rolls, dice: dice, count: count, sum: sum}
     end)
-    |> resolve()
-  end
-
-  @spec roll(list(integer())) :: integer()
-  def resolve(rolls) do
-    rolls
-    |> Enum.sum()
   end
 end
